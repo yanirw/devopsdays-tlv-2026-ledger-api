@@ -1,4 +1,5 @@
 'use strict';
+// step7: new content for release gate demo
 const minimist = require('minimist');
 const { createApp } = require('./app');
 
