@@ -48,3 +48,18 @@ deny contains "security-scan: critical > 0 (required for STAGING)" if {
 	some e in ev("security-scan")
 	e.predicate.critical > 0
 }
+
+# 6a - PROD: no verified release-approval
+deny contains "no verified release-approval evidence (required for PROD)" if {
+	input.stage == "PROD"
+	count(ev("release-approval")) == 0
+}
+
+# 6b - PROD: approval exists but none has the required role
+required_role := "Release Manager"
+
+deny contains "release-approval: no approval from a Release Manager (required for PROD)" if {
+	input.stage == "PROD"
+	count(ev("release-approval")) > 0
+	count([1 | some a in ev("release-approval"); a.predicate.role == required_role]) == 0
+}
