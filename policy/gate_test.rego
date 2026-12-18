@@ -37,6 +37,19 @@ base_input_staging := {
 	"evidence": [good_identity, good_unit_test, good_security_scan],
 }
 
+good_release_approval := {
+	"kind": "release-approval",
+	"verified": true,
+	"signer": "ci",
+	"predicate": {"approver": "Rita Release-Manager", "role": "Release Manager", "ticket": "CHG0012345"},
+}
+
+base_input_prod := {
+	"stage": "PROD",
+	"expected_tree": "abc123",
+	"evidence": [good_identity, good_unit_test, good_security_scan, good_release_approval],
+}
+
 # -- allow --------------------------------------------------------------------
 
 test_allow_dev if {
@@ -45,6 +58,10 @@ test_allow_dev if {
 
 test_allow_staging if {
 	allow with input as base_input_staging
+}
+
+test_allow_prod if {
+	allow with input as base_input_prod
 }
 
 # -- rule 1: no build-identity ------------------------------------------------
@@ -104,4 +121,21 @@ test_deny_staging_critical if {
 	inp := object.union(base_input_staging, {"evidence": [good_identity, good_unit_test, bad]})
 	not allow with input as inp
 	deny["security-scan: critical > 0 (required for STAGING)"] with input as inp
+}
+
+# -- rule 6a: PROD no release-approval ----------------------------------------
+
+test_deny_prod_no_approval if {
+	inp := object.union(base_input_prod, {"evidence": [good_identity, good_unit_test, good_security_scan]})
+	not allow with input as inp
+	deny["no verified release-approval evidence (required for PROD)"] with input as inp
+}
+
+# -- rule 6b: PROD wrong role --------------------------------------------------
+
+test_deny_prod_wrong_role if {
+	bad_approval := object.union(good_release_approval, {"predicate": {"approver": "Dev Dan", "role": "Developer", "ticket": "CHG0012345"}})
+	inp := object.union(base_input_prod, {"evidence": [good_identity, good_unit_test, good_security_scan, bad_approval]})
+	not allow with input as inp
+	deny["release-approval: no approval from a Release Manager (required for PROD)"] with input as inp
 }
